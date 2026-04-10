@@ -1,0 +1,113 @@
+-- [[ BRAINROT DUEL GUI & SCRIPTS ]] --
+
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/78n/Example/main/GuiLib.lua"))() -- O librărie generică pentru interfață
+local Window = Library.CreateLib("Brainrot Duel GodMode", "BloodTheme")
+
+-- Variabile Globale
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+
+local Settings = {
+    Speed = 16,
+    JumpHeight = 50,
+    InfiniteJump = false,
+    AutoBat = false,
+    Aimbot = false,
+    AutoPlay = false
+}
+
+-- Puncte AutoPlay (Trebuie setate Vector3-uri reale aici)
+local R1 = Vector3.new(0, 0, 0) 
+local R2 = Vector3.new(10, 0, 10)
+local R3 = Vector3.new(20, 0, 20)
+
+-- [[ MAIN TAB ]] --
+local Main = Window:NewTab("Movement & Combat")
+local Section = Main:NewSection("Settings")
+
+-- Speed & Jump
+Section:NewSlider("Walkspeed", "Schimbă viteza", 250, 16, function(s)
+    Settings.Speed = s
+end)
+
+Section:NewToggle("Infinite Jump", "Sari la infinit", function(state)
+    Settings.InfiniteJump = state
+end)
+
+-- Bat & Combat
+Section:NewToggle("Auto Bat", "Dă cu bâta automat", function(state)
+    Settings.AutoBat = state
+    while Settings.AutoBat do
+        local tool = LocalPlayer.Character:FindFirstChildOfClass("Tool")
+        if tool and tool:FindFirstChild("Handle") then
+            tool:Activate()
+        end
+        task.wait(0.1)
+    end
+end)
+
+Section:NewToggle("Bat Aimbot", "Se uită mereu la inamic", function(state)
+    Settings.Aimbot = state
+end)
+
+-- [[ AUTOMATION TAB ]] --
+local AutoTab = Window:NewTab("AutoPlay")
+local AutoSection = AutoTab:NewSection("Pathfinding")
+
+AutoSection:NewToggle("AutoPlay (R1 -> R2 -> R3)", "Merge automat între puncte", function(state)
+    Settings.AutoPlay = state
+    spawn(function()
+        while Settings.AutoPlay do
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum:MoveTo(R1)
+                hum.MoveToFinished:Wait()
+                task.wait(0.5)
+                hum:MoveTo(R2)
+                hum.MoveToFinished:Wait()
+                task.wait(0.5)
+                hum:MoveTo(R3)
+                hum.MoveToFinished:Wait()
+            end
+            task.wait(1)
+        end
+    end)
+end)
+
+-- [[ LOOPS ]] --
+
+-- Loop pentru Speed și Aimbot
+RunService.RenderStepped:Connect(function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = Settings.Speed
+    end
+
+    -- Bat Aimbot (Se uită la cel mai apropiat jucător)
+    if Settings.Aimbot then
+        local target = nil
+        local dist = math.huge
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                local d = (LocalPlayer.Character.HumanoidRootPart.Position - v.Character.HumanoidRootPart.Position).Magnitude
+                if d < dist then
+                    dist = d
+                    target = v.Character.HumanoidRootPart
+                end
+            end
+        end
+        if target then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(LocalPlayer.Character.HumanoidRootPart.Position, Vector3.new(target.Position.X, LocalPlayer.Character.HumanoidRootPart.Position.Y, target.Position.Z))
+        end
+    end
+end)
+
+-- Infinite Jump Logic
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if Settings.InfiniteJump then
+        LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+print("Script încărcat cu succes!")
